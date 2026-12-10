@@ -42,15 +42,16 @@ function JewelleryCatalogue() {
   // Enhanced responsive grid system
   const [gridCols, setGridCols] = useState(() => {
     if (typeof window !== 'undefined') {
-      return window.innerWidth < 768 ? 2 : 3;
+      return window.innerWidth < 768 ? 2 : 4;
     }
-    return 3;
+    return 4;
   });
   const [isMobile, setIsMobile] = useState(false);
   
   const [sortField, setSortField] = useState('clickCount');
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [showSortPanel, setShowSortPanel] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
   
   // Enhanced item selection with navigation
   const [selectedItem, setSelectedItem] = useState(null);
@@ -473,10 +474,10 @@ function JewelleryCatalogue() {
       const mobile = window.innerWidth < 768;
       setIsMobile(mobile);
       
-      if (mobile && gridCols > 3) {
+      if (mobile && gridCols > 2) {
         setGridCols(2);
       } else if (!mobile && gridCols < 2) {
-        setGridCols(3);
+        setGridCols(4);
       }
     };
 
@@ -489,9 +490,7 @@ function JewelleryCatalogue() {
   const cycleGrid = () => {
     setGridCols(prev => {
       if (isMobile) {
-        if (prev === 1) return 2;
-        if (prev === 2) return 3;
-        return 1;
+        return prev === 1 ? 2 : 1;
       } else {
         if (prev === 2) return 3;
         if (prev === 3) return 4;
@@ -507,7 +506,6 @@ function JewelleryCatalogue() {
       switch (gridCols) {
         case 1: return 'grid grid-cols-1';
         case 2: return 'grid grid-cols-2';
-        case 3: return 'grid grid-cols-3'; // FIXED: Was showing 2 cols, now shows 3
         default: return 'grid grid-cols-2';
       }
     } else {
@@ -516,27 +514,7 @@ function JewelleryCatalogue() {
         case 3: return 'grid grid-cols-2 lg:grid-cols-3';
         case 4: return 'grid grid-cols-2 lg:grid-cols-4';
         case 6: return 'grid grid-cols-3 lg:grid-cols-6';
-        default: return 'grid grid-cols-2 lg:grid-cols-3';
-      }
-    }
-  };
-
-  // Get responsive image height classes
-  const getImageHeightClasses = () => {
-    if (isMobile) {
-      switch (gridCols) {
-        case 1: return 'h-64 sm:h-80';
-        case 2: return 'h-40 sm:h-48';
-        case 3: return 'h-32 sm:h-40';
-        default: return 'h-40 sm:h-48';
-      }
-    } else {
-      switch (gridCols) {
-        case 2: return 'h-56 lg:h-64';
-        case 3: return 'h-48 lg:h-56';
-        case 4: return 'h-40 lg:h-48';
-        case 6: return 'h-32 lg:h-40';
-        default: return 'h-48 lg:h-56';
+        default: return 'grid grid-cols-2 lg:grid-cols-4';
       }
     }
   };
@@ -544,19 +522,16 @@ function JewelleryCatalogue() {
   // Get responsive text size classes
   const getTextSizeClasses = () => {
     if (isMobile) {
-      switch (gridCols) {
-        case 1: return { title: 'text-lg sm:text-xl', detail: 'text-sm' };
-        case 2: return { title: 'text-sm sm:text-base', detail: 'text-xs' };
-        case 3: return { title: 'text-xs sm:text-sm', detail: 'text-xs' };
-        default: return { title: 'text-sm sm:text-base', detail: 'text-xs' };
-      }
+      return gridCols === 1
+        ? { title: 'text-lg', detail: 'text-sm' }
+        : { title: 'text-sm', detail: 'text-xs' };
     } else {
       switch (gridCols) {
-        case 2: return { title: 'text-lg lg:text-xl', detail: 'text-sm lg:text-base' };
-        case 3: return { title: 'text-base lg:text-lg', detail: 'text-sm' };
-        case 4: return { title: 'text-sm lg:text-base', detail: 'text-xs lg:text-sm' };
-        case 6: return { title: 'text-xs lg:text-sm', detail: 'text-xs' };
-        default: return { title: 'text-base lg:text-lg', detail: 'text-sm' };
+        case 2: return { title: 'text-lg', detail: 'text-base' };
+        case 3: return { title: 'text-base', detail: 'text-sm' };
+        case 4: return { title: 'text-sm', detail: 'text-xs' };
+        case 6: return { title: 'text-xs', detail: 'text-xs' };
+        default: return { title: 'text-sm', detail: 'text-xs' };
       }
     }
   };
@@ -803,7 +778,7 @@ function JewelleryCatalogue() {
     }
   }, [selectedItem, selectedItemIndex, jewellery]);
 
-  const isOverlayOpen = selectedItem || modalMedia.length > 0 || showFilterPanel || showSortPanel;
+  const isOverlayOpen = selectedItem || modalMedia.length > 0 || showFilterPanel || showSortPanel || showSearch;
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -925,6 +900,13 @@ const getItemMedia = (item) => {
 
   const getAllcatagories = () => {
     return catagories;
+  };
+
+  const toggleCategory = (category) => {
+    setSelectedCategory((previous) =>
+      previous.length === 1 && previous[0] === category ? [] : [category]
+    );
+    setSelectedSubCategory('');
   };
 
   const getAllSubcatagories = () => {
@@ -1441,80 +1423,81 @@ const handleDelete = async (id) => {
   const textSizes = getTextSizeClasses();
 
   return (
-    <div className="bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50 min-h-screen">
+    <div style={{ backgroundColor: '#fff8e6' }} className="min-h-screen text-[#2e2e2e]">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&display=swap');
+        .brand-font { font-family: 'Playfair Display', serif; }
+        .smooth-transition { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .hover-scale:hover { transform: scale(1.02); }
+        .glass-effect { backdrop-filter: blur(12px); background: rgba(255, 255, 255, 0.95); }
+        .gradient-gold { background: linear-gradient(135deg, #efb20c 0%, #fae382 100%); }
+        .shadow-soft { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
+        .fade-in { animation: catalogueFadeIn 0.4s ease-out; }
+        @keyframes catalogueFadeIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
       {/* Header with Logo and Company Name */}
-      <div className="bg-gradient-to-r from-amber-400/90 via-yellow-400/90 to-orange-400/90 backdrop-blur-md fixed top-0 left-0 w-full z-[90] shadow-2xl p-4 border-b border-amber-300/50">
-        <div className="flex items-center gap-4 justify-center sm:justify-start">
+      <div className="sticky top-0 left-0 w-full z-[90] shadow-xl p-4 bg-[#f9faf7] text-[#2e2e2e]">
+        <div className="flex items-center gap-4 justify-center sm:justify-start max-w-7xl mx-auto">
           <div className="relative">
             <img
-              src="logo.png"
+              src="https://vimaleshwara-gold-images.s3.ap-south-1.amazonaws.com/desings/logo.png"
               alt="Logo"
               loading="lazy"
-              className="w-12 h-12 sm:w-16 sm:h-16 object-cover rounded-full border-3 border-white shadow-xl ring-4 ring-amber-200/50"
+              className="w-12 h-12 sm:w-16 sm:h-16 object-cover rounded-full border-4 border-white shadow-2xl smooth-transition hover-scale"
             />
-            <div className="absolute -top-1 -right-1 w-4 h-4 sm:w-6 sm:h-6 bg-gradient-to-r from-green-400 to-emerald-500 rounded-full border-2 border-white shadow-lg animate-pulse"></div>
           </div>
           <div className="text-center sm:text-left">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-wide drop-shadow-lg">
-              VIMALESHWARA JEWELLERS - ADMIN
+            <h1 style={{ color: '#2e2e2e' }} className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-black tracking-wide brand-font drop-shadow-sm">
+              VIMALESHWARA JEWELLERS
             </h1>
-            <p className="text-amber-100 text-xs sm:text-sm font-medium">Premium Jewellery Collection Management</p>
+            <p style={{ color: '#7f1a2b' }} className="text-xs sm:text-sm font-semibold tracking-wider">Premium Jewellery Collection</p>
           </div>
         </div>
       </div>
 
       {/* Combined Search, Filter, Sort Controls */}
-      <div className="bg-white/95 backdrop-blur-md fixed top-20 sm:top-24 left-0 w-full z-[85] shadow-lg p-4 border-b border-amber-200">
-        <div className="w-full max-w-5xl mx-auto">
-          {/* Search Bar Row */}
-          <div className="relative mb-3">
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Search jewellery by name..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-12 pr-16 py-3 bg-white border-2 border-gray-200 rounded-2xl text-gray-800 placeholder-gray-500 focus:outline-none focus:border-amber-400 focus:ring-4 focus:ring-amber-200/30 transition-all duration-300 text-sm sm:text-base font-medium"
-              />
-              <div className="absolute left-3 top-1/2 transform -translate-y-1/2">
-                <svg className="w-5 h-5 sm:w-6 sm:h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </div>
-              
-              {/* Grid Toggle Button */}
-              <button
-                onClick={cycleGrid}
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-gradient-to-r from-green-500 to-emerald-600 text-white p-2 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all duration-300 flex items-center gap-1"
-                title={`Grid: ${gridCols} column${gridCols > 1 ? 's' : ''} (${isMobile ? 'Mobile' : 'Desktop'})`}
-              >
-                {getGridIcon()}
-                <span className="text-xs font-bold hidden sm:inline">{gridCols}</span>
-              </button>
-              
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-16 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 transition-colors duration-200"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              )}
+      <div className="glass-effect sticky top-[72px] sm:top-[96px] left-0 w-full z-[85] shadow-lg p-3 border-b border-[#efb20c]">
+        <div className="relative w-full max-w-7xl mx-auto">
+          {/* Category carousel, matching the customer catalogue */}
+          <div className="category-scroll overflow-x-auto no-scrollbar sm:no-scrollbar mb-3 pb-2">
+            <div className="flex gap-4 px-1 sm:justify-center min-w-max pb-2">
+              {catagories.map((category) => {
+                const imageSrc = CATEGORY_IMAGES[category] || 'https://vimaleshwara-gold-images.s3.ap-south-1.amazonaws.com/categories/default.jpg';
+                const isActive = selectedCategory.length === 1 && selectedCategory[0] === category;
+
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => toggleCategory(category)}
+                    className="flex flex-col items-center min-w-[70px] focus:outline-none"
+                    aria-pressed={isActive}
+                  >
+                    <span className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden transition-all duration-200 ${isActive ? 'border-4 border-amber-500 shadow-lg scale-105' : 'border-2 border-gray-300'}`}>
+                      <img src={imageSrc} alt={category} loading="lazy" className="w-full h-full object-cover bg-gray-100" />
+                    </span>
+                    <span className={`mt-1.5 text-xs sm:text-sm font-semibold ${isActive ? 'text-amber-600' : 'text-gray-700'}`}>
+                      {category}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-
           {/* Filter and Sort Controls Row */}
-          <div className="flex items-center justify-center gap-3">
+          <div className="flex items-center justify-center gap-2 mb-2 border rounded-xl px-3 py-2 bg-white shadow-sm flex-wrap">
             {/* Filter By Dropdown */}
             <div className="relative">
               <button
                 onClick={() => {
                   setShowFilterPanel(!showFilterPanel);
                   setShowSortPanel(false);
+                  setShowSearch(false);
                 }}
-                className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-xl font-bold shadow-lg hover:from-blue-600 hover:to-indigo-700 transform hover:scale-105 transition-all duration-300 flex items-center gap-2"
+                className="px-4 py-1.5 rounded-full border text-sm border-[#7f1a2b] text-[#7f1a2b] hover:bg-rose-50 transition-colors flex items-center gap-2"
               >
                 <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
@@ -1527,15 +1510,21 @@ const handleDelete = async (id) => {
 
               {/* Filter Dropdown Panel */}
               {showFilterPanel && (
-                <div className="absolute top-full mt-2 left-0 w-80 sm:w-96 bg-white border-2 border-blue-300 rounded-2xl shadow-2xl p-6 max-h-[70vh] overflow-y-auto z-[90]">
-                  <div className="space-y-4">
+                <div className="fixed sm:absolute top-16 sm:top-full left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 w-[92vw] sm:w-96 bg-white border border-gray-300 rounded-xl shadow-lg z-[90]">
+                  <div className="max-h-[75vh] sm:max-h-[70vh] overflow-y-auto p-4 pb-8">
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="text-sm font-semibold text-gray-700">Filters</span>
+                      <button onClick={() => setShowFilterPanel(false)} className="w-7 h-7 flex items-center justify-center rounded-full border border-gray-300 text-gray-600 hover:border-gray-400 hover:text-gray-800 smooth-transition" aria-label="Close filters">✕</button>
+                    </div>
+                    <button onClick={clearAllFilters} className="w-full mb-4 py-2 text-sm border border-gray-300 rounded-lg text-gray-600 hover:border-gray-400 smooth-transition">Clear Filters</button>
+                    <div className="space-y-4">
                     
                     {/* Category Multi-Select */}
                     <div>
-                      <label className="block font-bold text-blue-700 mb-2">Categories</label>
+                      <label className="block font-semibold text-gray-700 mb-2">Categories</label>
                       <div className="max-h-32 overflow-y-auto border border-gray-300 rounded-lg p-2 bg-gray-50">
                         {getAllcatagories().map((cat) => (
-                          <label key={cat} className="flex items-center gap-2 text-sm p-1 hover:bg-blue-50 rounded cursor-pointer">
+                          <label key={cat} className="flex items-center gap-2 text-sm p-1 hover:bg-amber-50 rounded cursor-pointer">
                             <input
                               type="checkbox"
                               value={cat}
@@ -1551,7 +1540,7 @@ const handleDelete = async (id) => {
                                   setSelectedSubCategory('');
                                 }
                               }}
-                              className="w-4 h-4 text-blue-600"
+                              className="w-4 h-4 accent-amber-600"
                             />
                             {cat}
                           </label>
@@ -1561,11 +1550,11 @@ const handleDelete = async (id) => {
 
                     {/* Sub-Category */}
                     <div>
-                      <label className="block font-bold text-blue-700 mb-2">Sub-Category</label>
+                      <label className="block font-semibold text-gray-700 mb-2">Sub-Category</label>
                       <select
                         value={selectedSubCategory}
                         onChange={(e) => setSelectedSubCategory(e.target.value)}
-                        className="w-full p-2 border border-gray-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                        className="w-full p-2 border border-gray-300 rounded-lg focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
                       >
                         <option value="">All Sub-Categories</option>
                         {getFilteredSubcatagories().map((subCat) => (
@@ -1576,11 +1565,11 @@ const handleDelete = async (id) => {
 
                     {/* Type */}
                     <div>
-                      <label className="block font-bold text-blue-700 mb-2">Type</label>
+                      <label className="block font-semibold text-gray-700 mb-2">Occasion</label>
                       <select
                         value={selectedType}
                         onChange={(e) => setSelectedType(e.target.value)}
-                        className="w-full p-2 border border-gray-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                        className="w-full p-2 border border-gray-300 rounded-lg focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
                       >
                         {types.map((typeOpt, i) => (
                           <option key={i} value={typeOpt === 'All' ? '' : typeOpt}>
@@ -1592,11 +1581,11 @@ const handleDelete = async (id) => {
 
                     {/* Gender */}
                     <div>
-                      <label className="block font-bold text-blue-700 mb-2">Gender</label>
+                      <label className="block font-semibold text-gray-700 mb-2">Gender</label>
                       <select
                         value={selectedGender}
                         onChange={(e) => setSelectedGender(e.target.value)}
-                        className="w-full p-2 border border-gray-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                        className="w-full p-2 border border-gray-300 rounded-lg focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
                       >
                         {genders.map((gender, idx) => (
                           <option key={idx} value={gender === 'All' ? '' : gender}>
@@ -1608,11 +1597,11 @@ const handleDelete = async (id) => {
 
                     {/* Metal */}
                     <div>
-                      <label className="block font-bold text-blue-700 mb-2">Metal</label>
+                      <label className="block font-semibold text-gray-700 mb-2">Metal</label>
                       <select
                         value={metalFilter}
                         onChange={(e) => setMetalFilter(e.target.value)}
-                        className="w-full p-2 border border-gray-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                        className="w-full p-2 border border-gray-300 rounded-lg focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
                       >
                         {metals.map((metal, idx) => (
                           <option key={idx} value={metal === 'All' ? '' : metal}>
@@ -1624,11 +1613,11 @@ const handleDelete = async (id) => {
 
                     {/* Stone */}
                     <div>
-                      <label className="block font-bold text-blue-700 mb-2">Stone</label>
+                      <label className="block font-semibold text-gray-700 mb-2">Stone</label>
                       <select
                         value={stoneFilter}
                         onChange={(e) => setStoneFilter(e.target.value)}
-                        className="w-full p-2 border border-gray-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                        className="w-full p-2 border border-gray-300 rounded-lg focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
                       >
                         <option value="">All Stones</option>
                         <option value="with">With Stone</option>
@@ -1638,11 +1627,11 @@ const handleDelete = async (id) => {
 
                     {/* Design */}
                     <div>
-                      <label className="block font-bold text-blue-700 mb-2">Design</label>
+                      <label className="block font-semibold text-gray-700 mb-2">Design</label>
                       <select
                         value={designFilter}
                         onChange={(e) => setDesignFilter(e.target.value)}
-                        className="w-full p-2 border border-gray-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                        className="w-full p-2 border border-gray-300 rounded-lg focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
                       >
                         <option value="">All Designs</option>
                         <option value="our">In House</option>
@@ -1652,7 +1641,7 @@ const handleDelete = async (id) => {
 
                     {/* WEIGHT RANGE */}
                     <div>
-                      <label className="block font-bold text-blue-700 mb-2">Weight (grams)</label>
+                      <label className="block font-semibold text-gray-700 mb-2">Weight (grams)</label>
 
                       <div className="grid grid-cols-2 gap-3">
                         <input
@@ -1700,13 +1689,14 @@ const handleDelete = async (id) => {
                     {/* CLEAR FILTERS - at bottom */}
                     <button
                       onClick={clearAllFilters}
-                      className="w-full px-4 py-2 bg-gradient-to-r from-red-500 to-red-600 text-white font-bold rounded-lg hover:from-red-600 hover:to-red-700 transition-all duration-300 flex items-center justify-center gap-2"
+                      className="w-full px-4 py-2 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:border-amber-500 hover:bg-amber-50 transition-all duration-200 flex items-center justify-center gap-2"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                       </svg>
                       Clear All Filters
                     </button>
+                  </div>
                   </div>
                 </div>
               )}
@@ -1718,8 +1708,9 @@ const handleDelete = async (id) => {
                 onClick={() => {
                   setShowSortPanel(!showSortPanel);
                   setShowFilterPanel(false);
+                  setShowSearch(false);
                 }}
-                className="bg-gradient-to-r from-purple-500 to-pink-600 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-xl font-bold shadow-lg hover:from-purple-600 hover:to-pink-700 transform hover:scale-105 transition-all duration-300 flex items-center gap-2"
+                className="px-4 py-1.5 rounded-full border text-sm border-amber-500 text-amber-600 hover:bg-amber-50 transition-colors flex items-center gap-2"
               >
                 <svg
                   className="w-4 h-4 sm:w-5 sm:h-5"
@@ -1754,7 +1745,7 @@ const handleDelete = async (id) => {
 
               {/* Sort Dropdown Panel */}
               {showSortPanel && (
-                <div className="absolute top-full mt-2 right-0 w-80 sm:w-96 bg-white border-2 border-purple-300 rounded-2xl shadow-2xl p-6 max-h-[70vh] overflow-y-auto z-[90]">
+                <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 sm:left-auto sm:right-0 sm:translate-x-0 w-[90vw] sm:w-80 bg-white border border-gray-300 rounded-xl shadow-lg p-4 max-h-[70vh] overflow-y-auto z-[90]">
                   <div className="space-y-4">
 
                     {/* ACTIVE SORT INFO */}
@@ -1876,7 +1867,7 @@ const handleDelete = async (id) => {
       setIsEditing(false);
       setCustomCategory('');
     }}
-    className="bg-gradient-to-r from-emerald-600 via-green-600 to-teal-600 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-xl font-bold shadow-lg hover:from-emerald-700 hover:via-green-700 hover:to-teal-700 transform hover:scale-105 transition-all duration-300 flex items-center gap-2"
+    className="px-4 py-1.5 rounded-full border border-emerald-600 text-emerald-700 text-sm font-semibold hover:bg-emerald-50 transition-colors flex items-center gap-2"
   >
     <svg
       className="w-4 h-4 sm:w-5 sm:h-5"
@@ -1895,73 +1886,119 @@ const handleDelete = async (id) => {
   </button>
 )}
 
+            {isAdmin && (
+              <label className={`cursor-pointer px-4 py-1.5 rounded-full border text-sm font-semibold transition-colors ${bulkImporting ? 'border-gray-300 text-gray-400' : 'border-sky-600 text-sky-700 hover:bg-sky-50'}`}>
+                <input
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  className="hidden"
+                  onChange={handleBulkExcelImport}
+                  disabled={bulkImporting}
+                />
+                {bulkImporting ? 'Importing...' : 'Bulk Add Images'}
+              </label>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowSearch(!showSearch);
+                setShowFilterPanel(false);
+                setShowSortPanel(false);
+              }}
+              aria-label="Search jewellery"
+              aria-expanded={showSearch}
+              className="px-3 py-1.5 rounded-full border text-sm border-gray-300 text-gray-700 hover:border-amber-500 hover:text-amber-700 transition-colors"
+            >
+              🔍
+            </button>
+
+            <button
+              type="button"
+              onClick={cycleGrid}
+              title={`Grid: ${gridCols} columns (${isMobile ? 'Mobile' : 'Desktop'})`}
+              aria-label={`Change catalogue grid, currently ${gridCols} columns`}
+              className="flex items-center justify-center px-3 py-2 rounded-full bg-white border border-amber-500 text-amber-600 hover:border-amber-600 smooth-transition transition-transform duration-200 active:rotate-90 active:scale-95"
+            >
+              {getGridIcon()}
+              <span className="ml-1 text-xs font-semibold">{gridCols}</span>
+            </button>
+
           </div>
+
+          {showSearch && (
+            <div className="absolute left-0 right-0 top-full mt-3 z-[90] fade-in">
+              <div className="w-full max-w-3xl mx-auto px-3">
+              <div className="relative bg-white rounded-2xl shadow-xl border border-gray-200">
+                <input
+                  type="text"
+                  placeholder="Search jewellery by name..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  autoFocus
+                  className="w-full pl-12 pr-12 py-3 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-200"
+                />
+                <span className="absolute left-4 top-1/2 -translate-y-1/2" aria-hidden="true">🔍</span>
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Overlay for closing dropdowns */}
-      {(showFilterPanel || showSortPanel) && (
+      {(showFilterPanel || showSortPanel || showSearch) && (
         <div 
-          className="fixed inset-0 z-[70]" 
+          className="fixed inset-0 z-[70] bg-black/20" 
           onClick={() => {
             setShowFilterPanel(false);
             setShowSortPanel(false);
+            setShowSearch(false);
           }}
         />
       )}
 
       {/* Content with proper spacing */}
-      <div className="pt-60 sm:pt-64">
+      <div className="pt-4">
         {/* Loading State */}
         {loading && (
           <div className="flex items-center justify-center py-20">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-16 w-16 border-4 border-amber-500 border-t-transparent mx-auto mb-4"></div>
-              <p className="text-lg font-semibold text-amber-700">Loading jewellery...</p>
+            <div className="text-center fade-in">
+              <div className="animate-spin rounded-full h-16 w-16 border-4 border-t-transparent mx-auto mb-4" style={{ borderColor: '#efb20c', borderTopColor: 'transparent' }}></div>
+              <p className="text-lg font-semibold" style={{ color: '#7f1a2b' }}>Loading jewellery...</p>
             </div>
           </div>
         )}
 
         {/* Results Info */}
         {isDataFetched && totalItems > 0 && (
-          <div className="px-4 sm:px-6 mb-6">
-            <div className="bg-gradient-to-r from-white/90 to-amber-50/90 backdrop-blur-sm rounded-2xl p-4 border-2 border-amber-200 shadow-lg">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-gradient-to-r from-amber-500 to-orange-500 rounded-lg flex items-center justify-center">
-                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <p className="text-lg font-bold text-amber-800">
-                      Showing {jewellery.length} of {totalItems} items
-                    </p>
-                    {totalPages > 1 && (
-                      <p className="text-sm text-gray-600">
-                        Page {currentPage} of {totalPages} • Grid: {gridCols} column{gridCols > 1 ? 's' : ''} ({isMobile ? 'Mobile' : 'Desktop'})
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="text-sm text-gray-600 bg-white/80 px-3 py-2 rounded-lg border border-amber-200">
-                  {getActiveSortDescription()}
-                </div>
+          <div className="px-4 sm:px-6 mb-4 fade-in">
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-2 text-xs sm:text-sm text-gray-600 max-w-7xl mx-auto">
+              <span className="font-medium">{jewellery.length} of {totalItems} items</span>
+              <span className="font-medium">{totalPages > 1 ? `Page ${currentPage} / ${totalPages} • ` : ''}{getActiveSortDescription()} • Grid: {gridCols} ({isMobile ? 'Mobile' : 'Desktop'})</span>
               </div>
             </div>
-          </div>
         )}
 
         {/* Enhanced Responsive Cards Grid */}
-        <div className={`gap-3 sm:gap-4 lg:gap-6 px-3 sm:px-4 lg:px-6 pb-8 ${getGridClasses()}`}>
+        <div className={`gap-4 sm:gap-5 lg:gap-6 px-4 sm:px-6 pb-8 max-w-7xl mx-auto ${getGridClasses()}`}>
           {!loading && jewellery.length === 0 ? (
             <div className="col-span-full text-center py-20">
-              <div className="text-6xl sm:text-8xl mb-6 animate-bounce">💎</div>
+              <div className="text-6xl sm:text-8xl mb-6">💎</div>
               <p className="text-xl sm:text-2xl font-bold text-gray-600 mb-2">No jewellery items found.</p>
-              <p className="text-gray-500 text-base sm:text-lg">Try adjusting your filters or search terms.</p>
               <button
                 onClick={clearAllFilters}
-                className="mt-4 px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold rounded-lg hover:from-amber-600 hover:to-orange-600 transition-all duration-300"
+                className="gradient-gold mt-6 px-8 py-3.5 text-white font-bold rounded-xl hover:shadow-lg smooth-transition"
               >
                 Clear All Filters
               </button>
@@ -1978,31 +2015,28 @@ const handleDelete = async (id) => {
                 <div
                   key={item._id}
                   onClick={() => handleItemClick(item, index)}
-                  className="bg-gradient-to-br from-white via-amber-50 to-orange-50 border-2 border-amber-300 rounded-xl sm:rounded-2xl p-2 sm:p-3 lg:p-4 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-500 cursor-pointer group overflow-hidden relative"
+                  className="bg-white p-2.5 sm:p-3 smooth-transition cursor-pointer group"
                 >
-                  {/* Card Glow Effect */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-amber-400/20 to-orange-400/20 rounded-xl sm:rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                  
                   {/* Enhanced Media Section */}
 {resolvedMainImage && (
-  <div className="relative mb-2 sm:mb-3 overflow-hidden rounded-lg sm:rounded-xl">
-    <img
-      src={resolvedMainImage}
-      alt={item.name}
-      loading="lazy"
-      className={`w-full object-cover border-2 border-amber-200 group-hover:scale-110 transition-transform duration-500 ${getImageHeightClasses()}`}
-      onError={(e) => {
-        // 🔒 NEVER hide image — always fallback
-        e.currentTarget.src = '/no-image.png';
-      }}
-    />
-
-    <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+    <div className="relative mb-3">
+      <div className="w-full aspect-square overflow-hidden rounded-lg bg-gradient-to-br from-gray-100 via-gray-50 to-gray-100 flex items-center justify-center shadow-sm">
+        <img
+          src={resolvedMainImage}
+          alt={item.name}
+          loading="lazy"
+          className="w-full h-full object-contain smooth-transition group-hover:scale-105"
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = '/no-image.png';
+          }}
+        />
+      </div>
 
     {/* Media Indicators */}
     <div className="absolute top-1 sm:top-2 left-1 sm:left-2 flex gap-1">
       {itemImages.length > 0 && (
-        <div className="bg-gradient-to-r from-blue-500 to-indigo-500 text-white px-1 sm:px-2 py-0.5 sm:py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
+        <div className="bg-black/60 text-white px-2 py-1 rounded text-xs font-semibold flex items-center gap-1">
           <svg className="w-2 h-2 sm:w-3 sm:h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
@@ -2011,7 +2045,7 @@ const handleDelete = async (id) => {
       )}
 
       {itemVideos.length > 0 && (
-        <div className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-1 sm:px-2 py-0.5 sm:py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
+        <div className="bg-black/60 text-white px-2 py-1 rounded text-xs font-semibold flex items-center gap-1">
           <svg className="w-2 h-2 sm:w-3 sm:h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3M9 17v-3" />
           </svg>
@@ -2022,30 +2056,26 @@ const handleDelete = async (id) => {
                       
                       {/* Popularity badge */}
                       {item.clickCount > 0 && (
-                        <div className="absolute top-1 sm:top-2 right-1 sm:right-2 bg-gradient-to-r from-orange-500 to-red-500 text-white px-1 sm:px-2 py-0.5 sm:py-1 rounded-full text-xs font-bold shadow-lg">
+                        <div className="absolute top-2 right-2 bg-black/60 text-white px-2 py-1 rounded-full text-xs font-bold shadow-lg">
                           🔥 {item.clickCount}
                         </div>
                       )}
                       
                       {/* Design Ownership Badge */}
-                      <div className={`absolute bottom-1 sm:bottom-2 left-1 sm:left-2 px-1 sm:px-2 py-0.5 sm:py-1 rounded-full text-xs font-bold shadow-lg ${
-                        item.isOurDesign === false 
-                          ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white' 
-                          : 'bg-gradient-to-r from-green-500 to-emerald-500 text-white'
-                      }`}>
-                        {item.isOurDesign === false ? '👤' : '🏪'}
+                      <div className="absolute bottom-2 left-2 text-xs font-semibold tracking-wide text-white rounded px-2 py-1" style={{ background: item.isOurDesign === false ? 'rgba(127, 26, 43, 0.85)' : 'rgba(0, 0, 0, 0.6)' }}>
+                        {item.isOurDesign === false ? 'Others' : 'In House'}
                       </div>
                     </div>
                   )}
                   
                   {/* Responsive Text Section */}
-                  <div className="space-y-1">
-                    <h2 className={`font-bold text-amber-900 truncate group-hover:text-amber-800 transition-colors duration-300 ${textSizes.title}`}>
+                  <div className="space-y-1.5">
+                    <h2 className={`font-bold truncate ${textSizes.title}`} style={{ color: '#2e2e2e' }}>
                       {item.name}
                     </h2>
                     
                     <div className={`flex items-center justify-between text-gray-600 ${textSizes.detail}`}>
-                      <span className="font-semibold text-amber-700">{item.weight}g</span>
+                      <span className="font-bold" style={{ color: '#efb20c' }}>{item.weight}g</span>
                       <span className="font-semibold truncate ml-1">{item.category?.main}</span>
                     </div>
                   </div>
@@ -2057,17 +2087,12 @@ const handleDelete = async (id) => {
 
         {/* Enhanced Pagination Controls */}
         {isDataFetched && totalPages > 1 && jewellery.length > 0 && (
-          <div className="px-4 sm:px-6 pb-8 mt-8">
-            <div className="bg-gradient-to-r from-white/95 via-amber-50/95 to-orange-50/95 backdrop-blur-md rounded-2xl p-6 border-2 border-amber-300 shadow-2xl">
+            <div className="px-4 sm:px-6 pb-8 mt-6 max-w-7xl mx-auto">
+              <div className="border-t border-amber-200 pt-5">
               <div className="flex flex-col items-center gap-6">
                 {/* Pagination Info */}
-                <div className="text-center">
-                  <p className="text-lg font-bold text-amber-800 mb-2">
-                    Page {currentPage} of {totalPages}
-                  </p>
-                  <p className="text-sm text-gray-600">
-                    Showing {jewellery.length} items per page • {totalItems} total items
-                  </p>
+                <div className="text-center text-sm font-medium text-gray-600">
+                  Page {currentPage} / {totalPages} • {jewellery.length} items shown • {totalItems} total items
                 </div>
 
                 {/* Pagination Controls */}
@@ -2076,10 +2101,10 @@ const handleDelete = async (id) => {
                   <button
                     onClick={goToPreviousPage}
                     disabled={currentPage === 1}
-                    className={`px-4 py-2 rounded-xl font-bold transition-all duration-300 flex items-center gap-2 ${
+                    className={`px-4 py-2 rounded-lg text-sm font-semibold smooth-transition flex items-center gap-2 ${
                       currentPage === 1
-                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                        : 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white hover:from-blue-600 hover:to-indigo-700 transform hover:scale-105 shadow-lg'
+                        ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                        : 'bg-[#7f1a2b] text-white hover:bg-[#a52438]'
                     }`}
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2094,7 +2119,7 @@ const handleDelete = async (id) => {
                       <>
                         <button
                           onClick={() => goToPage(1)}
-                          className="w-10 h-10 rounded-lg font-bold transition-all duration-300 bg-white text-gray-700 border border-gray-300 hover:bg-amber-50 hover:border-amber-300"
+                          className="w-9 h-9 rounded-lg text-sm font-semibold smooth-transition bg-white text-gray-700 border border-gray-300 hover:border-[#efb20c]"
                         >
                           1
                         </button>
@@ -2106,11 +2131,12 @@ const handleDelete = async (id) => {
                       <button
                         key={page}
                         onClick={() => goToPage(page)}
-                        className={`w-10 h-10 rounded-lg font-bold transition-all duration-300 ${
+                        className={`w-9 h-9 rounded-lg text-sm font-semibold smooth-transition ${
                           page === currentPage
-                            ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg transform scale-110'
-                            : 'bg-white text-gray-700 border border-gray-300 hover:bg-amber-50 hover:border-amber-300'
+                            ? 'text-white shadow-sm'
+                            : 'bg-white text-gray-700 border border-gray-300 hover:border-[#efb20c]'
                         }`}
+                        style={page === currentPage ? { backgroundColor: '#efb20c' } : {}}
                       >
                         {page}
                       </button>
@@ -2121,7 +2147,7 @@ const handleDelete = async (id) => {
                         <span className="px-2 text-gray-500">...</span>
                         <button
                           onClick={() => goToPage(totalPages)}
-                          className="w-10 h-10 rounded-lg font-bold transition-all duration-300 bg-white text-gray-700 border border-gray-300 hover:bg-amber-50 hover:border-amber-300"
+                          className="w-9 h-9 rounded-lg text-sm font-semibold smooth-transition bg-white text-gray-700 border border-gray-300 hover:border-[#efb20c]"
                         >
                           {totalPages}
                         </button>
@@ -2133,10 +2159,10 @@ const handleDelete = async (id) => {
                   <button
                     onClick={goToNextPage}
                     disabled={currentPage === totalPages}
-                    className={`px-4 py-2 rounded-xl font-bold transition-all duration-300 flex items-center gap-2 ${
+                    className={`px-4 py-2 rounded-lg text-sm font-semibold smooth-transition flex items-center gap-2 ${
                       currentPage === totalPages
-                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                        : 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white hover:from-blue-600 hover:to-indigo-700 transform hover:scale-105 shadow-lg'
+                        ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                        : 'bg-[#7f1a2b] text-white hover:bg-[#a52438]'
                     }`}
                   >
                     Next
@@ -2173,7 +2199,7 @@ const handleDelete = async (id) => {
       {/* Enhanced Item Details Popup with Navigation and Swipe Support */}
       {selectedItem && (
         <div 
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[95] flex items-center justify-center p-2"
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[95] flex items-center justify-center p-4 fade-in"
           onClick={() => {
             setSelectedItem(null);
             setSelectedItemIndex(-1);
@@ -2184,15 +2210,15 @@ const handleDelete = async (id) => {
           style={{ overscrollBehavior: 'none' }}
         >
           <div
-            className="bg-white rounded-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden shadow-2xl flex flex-col"
+            className="bg-white rounded-2xl max-w-6xl w-full max-h-[88vh] overflow-hidden shadow-[0_12px_35px_rgba(0,0,0,0.22)] flex flex-col relative"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Enhanced Header with Navigation */}
-            <div className="bg-gradient-to-r from-amber-400 to-orange-400 p-3 flex items-center justify-between">
+            <div className="bg-white px-4 py-3 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => navigateToItem('prev')}
-                  className="text-white hover:text-amber-200 transition-colors duration-200 p-1 rounded-lg hover:bg-black/10"
+                  className="px-2 py-1 rounded hover:bg-gray-100 transition text-[#7f1a2b]"
                   title="Previous Item (← or swipe right)"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2200,13 +2226,13 @@ const handleDelete = async (id) => {
                   </svg>
                 </button>
                 
-                <h2 className="text-lg font-black text-white truncate max-w-md">
+                <h2 className="text-base font-semibold text-[#2e2e2e] truncate max-w-md">
                   {selectedItem.name}
                 </h2>
                 
                 <button
                   onClick={() => navigateToItem('next')}
-                  className="text-white hover:text-amber-200 transition-colors duration-200 p-1 rounded-lg hover:bg-black/10"
+                  className="px-2 py-1 rounded hover:bg-gray-100 transition text-[#7f1a2b]"
                   title="Next Item (→ or swipe left)"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2216,7 +2242,7 @@ const handleDelete = async (id) => {
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="text-white text-sm font-semibold bg-black/20 px-3 py-1 rounded-full">
+                <div className="text-gray-600 text-xs font-semibold bg-gray-100 px-3 py-1 rounded-full">
                   {selectedItemIndex + 1} / {jewellery.length}
                 </div>
                 <button
@@ -2224,18 +2250,16 @@ const handleDelete = async (id) => {
                     setSelectedItem(null);
                     setSelectedItemIndex(-1);
                   }}
-                  className="text-white hover:text-red-200 transition-colors duration-200 flex-shrink-0"
+                  className="px-2 py-1 rounded hover:bg-gray-100 transition text-gray-800 font-bold flex-shrink-0"
                 >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  ✕
                 </button>
               </div>
             </div>
 
             <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
               {/* Image Section */}
-              <div className="lg:w-3/5 p-6 flex flex-col">
+              <div className="lg:w-3/5 bg-gray-50 px-4 py-6 flex flex-col items-center justify-center">
                 {(() => {
                   const itemMedia = getItemMedia(selectedItem);
                   const mainImage =
@@ -2256,7 +2280,7 @@ const handleDelete = async (id) => {
                           alt={selectedItem.name}
                           loading="lazy"
                           onClick={() => openMediaModal(itemMedia, 0)}
-                          className="max-w-full max-h-96 object-contain rounded-xl cursor-pointer border border-amber-200 hover:border-amber-400 transition-all duration-300 shadow-lg"
+                          className="max-h-[350px] w-auto object-contain rounded-xl bg-white shadow-sm cursor-zoom-in hover:opacity-95 transition-all duration-300"
                         />
                       </div>
                       
@@ -2305,74 +2329,76 @@ const handleDelete = async (id) => {
               </div>
 
               {/* Details Section */}
-              <div className="lg:w-2/5 p-6 bg-gray-50 overflow-y-auto">
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div className="col-span-2 bg-white p-3 rounded-lg border-2 border-amber-200">
-                    <span className="font-semibold text-gray-700">ID:</span>
-                    <div className="font-bold text-amber-700 mt-1">{selectedItem.id}</div>
+              <div className="lg:w-2/5 px-6 py-6 overflow-y-auto bg-[#fff8e6]">
+                <div className="bg-white rounded-xl px-4 py-4 shadow-sm">
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div className="col-span-2">
+                    <span className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Product ID</span>
+                    <div className="text-lg font-bold text-[#7f1a2b] mt-0.5">{selectedItem.id}</div>
                   </div>
                   
-                  <div className="bg-white p-3 rounded-lg border">
-                    <span className="font-semibold text-gray-700 text-xs">Weight</span>
-                    <div className="font-bold text-amber-700">{selectedItem.weight}g</div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Weight</span>
+                    <div className="text-sm font-bold text-[#7f1a2b] mt-0.5">{selectedItem.weight}g</div>
                   </div>
                   
                   {selectedItem.stoneWeight && (
-                    <div className="bg-white p-3 rounded-lg border">
-                      <span className="font-semibold text-gray-700 text-xs">Stone Weight</span>
-                      <div className="font-bold text-amber-700">{selectedItem.stoneWeight}g</div>
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Stone Weight</span>
+                      <div className="text-sm font-bold text-[#7f1a2b] mt-0.5">{selectedItem.stoneWeight}g</div>
                     </div>
                   )}
                   
                   {selectedItem.carat && (
-                    <div className="bg-white p-3 rounded-lg border">
-                      <span className="font-semibold text-gray-700 text-xs">Carat</span>
-                      <div className="font-bold text-amber-700">{selectedItem.carat}</div>
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Carat</span>
+                      <div className="text-sm font-bold text-[#7f1a2b] mt-0.5">{selectedItem.carat}</div>
                     </div>
                   )}
-                  <div className="bg-white p-3 rounded-lg border">
-                    <span className="font-semibold text-gray-700 text-xs">Metal</span>
-                    <div className="font-bold text-amber-700 capitalize">{selectedItem.metal}</div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Metal</span>
+                    <div className="text-sm font-bold text-[#7f1a2b] capitalize mt-0.5">{selectedItem.metal}</div>
                   </div>
                   
-                  <div className="bg-white p-3 rounded-lg border">
-                    <span className="font-semibold text-gray-700 text-xs">Type</span>
-                    <div className="font-bold text-amber-700 capitalize">{selectedItem.type}</div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Type</span>
+                    <div className="text-sm font-bold text-[#7f1a2b] capitalize mt-0.5">{selectedItem.type}</div>
                   </div>
                   
-                  <div className="bg-white p-3 rounded-lg border">
-                    <span className="font-semibold text-gray-700 text-xs">Gender</span>
-                    <div className="font-bold text-amber-700">{selectedItem.gender}</div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Gender</span>
+                    <div className="text-sm font-bold text-[#7f1a2b] mt-0.5">{selectedItem.gender}</div>
                   </div>
                   
-                  <div className="col-span-2 bg-white p-3 rounded-lg border">
-                    <span className="font-semibold text-gray-700 text-xs">Category</span>
-                    <div className="font-bold text-amber-700">{selectedItem.category?.main}{selectedItem.category?.sub && ` - ${selectedItem.category.sub}`}</div>
+                  <div className="col-span-2">
+                    <span className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Category</span>
+                    <div className="text-sm font-bold text-[#7f1a2b] mt-0.5">{selectedItem.category?.main}{selectedItem.category?.sub && ` - ${selectedItem.category.sub}`}</div>
                   </div>
                   
-                  <div className="bg-white p-3 rounded-lg border">
-                    <span className="font-semibold text-gray-700 text-xs">Views</span>
-                    <div className="font-bold text-amber-700">{selectedItem.clickCount || 0}</div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Views</span>
+                    <div className="text-sm font-bold text-[#7f1a2b] mt-0.5">{selectedItem.clickCount || 0}</div>
                   </div>
                   
-                  <div className="bg-white p-3 rounded-lg border">
-                    <span className="font-semibold text-gray-700 text-xs">Design</span>
-                    <div className="font-bold text-amber-700">{selectedItem.isOurDesign === false ? 'Others' : 'In House'}</div>
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Design</span>
+                    <div className="text-sm font-bold text-[#7f1a2b] mt-0.5">{selectedItem.isOurDesign === false ? 'Others' : 'In House'}</div>
                   </div>
                   
                   {selectedItem.orderNo !== undefined && selectedItem.orderNo !== null && (
-                    <div className="bg-white p-3 rounded-lg border">
-                      <span className="font-semibold text-gray-700 text-xs">Order No</span>
-                      <div className="font-bold text-amber-700">{selectedItem.orderNo}</div>
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Order No</span>
+                      <div className="text-sm font-bold text-[#7f1a2b] mt-0.5">{selectedItem.orderNo}</div>
                     </div>
                   )}
                   
                   {selectedItem.date && (
-                    <div className="bg-white p-3 rounded-lg border">
-                      <span className="font-semibold text-gray-700 text-xs">Date</span>
-                      <div className="font-bold text-amber-700">{new Date(selectedItem.date).toLocaleDateString()}</div>
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Date</span>
+                      <div className="text-sm font-bold text-[#7f1a2b] mt-0.5">{new Date(selectedItem.date).toLocaleDateString()}</div>
                     </div>
                   )}
+                </div>
                 </div>
 
                 {/* Admin Actions and WhatsApp Buttons */}
@@ -2380,15 +2406,15 @@ const handleDelete = async (id) => {
                   <div className="flex gap-2">
                     <button
                       onClick={enquireOnWhatsApp}
-                      className="flex-1 px-4 py-2 rounded-lg text-white font-semibold flex items-center justify-center gap-2 text-sm active:scale-95"
-                      style={{ backgroundColor: '#128C7E' }}
+                      className="flex-1 px-4 py-3 rounded-xl text-white font-semibold flex items-center justify-center gap-2 text-sm active:scale-95"
+                      style={{ backgroundColor: '#7f1a2b' }}
                     >
                       💬 Enquire
                     </button>
                     <button
                       onClick={shareOnWhatsApp}
-                      className="flex-1 px-4 py-2 rounded-lg text-white font-semibold flex items-center justify-center gap-2 text-sm active:scale-95"
-                      style={{ backgroundColor: '#25D366' }}
+                      className="flex-1 px-4 py-3 rounded-xl text-white font-semibold flex items-center justify-center gap-2 text-sm active:scale-95"
+                      style={{ backgroundColor: '#7f1a2b' }}
                     >
                       🔗 Share
                     </button>
@@ -2426,18 +2452,18 @@ const handleDelete = async (id) => {
       {/* Enhanced Media Gallery Modal */}
       {modalMedia.length > 0 && (
         <div
-          className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[999] flex items-center justify-center"
+          className="fixed inset-0 bg-black/95 backdrop-blur-md z-[999] flex items-center justify-center"
           onClick={closeMediaModal}
           style={{ overscrollBehavior: 'none' }}
         >
           <div
-            className="relative w-full h-full flex items-center justify-center p-2 sm:p-4"
+            className="relative w-full h-full flex items-center justify-center p-4"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close Button */}
             <button
               onClick={closeMediaModal}
-              className="absolute top-4 right-4 z-20 text-white bg-black/50 hover:bg-black/70 rounded-full p-2 sm:p-3 transition-all duration-300"
+              className="absolute top-6 right-6 z-50 text-white bg-white/10 hover:bg-white/20 rounded-full p-3 backdrop-blur-sm transition-all hover:scale-110"
             >
               <svg className="w-6 h-6 sm:w-8 sm:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -2449,7 +2475,7 @@ const handleDelete = async (id) => {
               <>
                 <button
                   onClick={() => navigateMedia('prev')}
-                  className="absolute left-4 top-1/2 transform -translate-y-1/2 z-20 text-white bg-black/50 hover:bg-black/70 rounded-full p-2 sm:p-3 transition-all duration-300"
+                  className="absolute left-6 top-1/2 -translate-y-1/2 text-white bg-white/10 hover:bg-white/20 rounded-full p-4 transition hover:scale-110"
                 >
                   <svg className="w-6 h-6 sm:w-8 sm:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -2457,7 +2483,7 @@ const handleDelete = async (id) => {
                 </button>
                 <button
                   onClick={() => navigateMedia('next')}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 z-20 text-white bg-black/50 hover:bg-black/70 rounded-full p-2 sm:p-3 transition-all duration-300"
+                  className="absolute right-6 top-1/2 -translate-y-1/2 text-white bg-white/10 hover:bg-white/20 rounded-full p-4 transition hover:scale-110"
                 >
                   <svg className="w-6 h-6 sm:w-8 sm:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -2473,7 +2499,7 @@ const handleDelete = async (id) => {
                   src={modalMedia[currentMediaIndex].src}
                   alt={`Gallery ${currentMediaIndex + 1}`}
                   loading="lazy"
-                  className="max-w-full max-h-full object-contain rounded-lg border-4 border-white/20"
+                  className="max-w-full max-h-[85vh] object-contain"
                   style={{ 
                     maxWidth: 'calc(100vw - 2rem)', 
                     maxHeight: 'calc(100vh - 2rem)' 
@@ -2484,7 +2510,7 @@ const handleDelete = async (id) => {
                   src={modalMedia[currentMediaIndex].src}
                   controls
                   autoPlay
-                  className="max-w-full max-h-full object-contain rounded-lg border-4 border-white/20"
+                  className="max-w-full max-h-[85vh] object-contain"
                   style={{ 
                     maxWidth: 'calc(100vw - 2rem)', 
                     maxHeight: 'calc(100vh - 2rem)' 
@@ -2495,27 +2521,11 @@ const handleDelete = async (id) => {
 
             {/* Media Counter */}
             {modalMedia.length > 1 && (
-              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black/60 text-white px-4 py-2 rounded-full backdrop-blur-sm">
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-white/10 text-white px-6 py-2 rounded-full text-sm">
                 {currentMediaIndex + 1} / {modalMedia.length}
               </div>
             )}
           </div>
-        </div>
-      )}
-
-      {/* Bulk image import */}
-      {isAdmin && (
-        <div className="fixed top-24 right-4 z-[110] flex items-center gap-3">
-          <label className="cursor-pointer rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-600 text-white px-4 py-3 shadow-lg hover:from-sky-600 hover:to-cyan-700 transition-all duration-300 font-bold text-sm sm:text-base">
-            <input
-              type="file"
-              accept=".xlsx,.xls,.csv"
-              className="hidden"
-              onChange={handleBulkExcelImport}
-              disabled={bulkImporting}
-            />
-            {bulkImporting ? 'Importing...' : 'Bulk Add Images'}
-          </label>
         </div>
       )}
 
