@@ -184,20 +184,19 @@ function UserCatalogue() {
       }
 
       setJewellery(items);
-      // Keep the full category option list while a subcategory is active;
-      // the filtered result set may contain only that one subcategory.
-      if (!selectedSubCategory) {
-        setSubCategories(
-          availableSubCategories.length > 0
-            ? availableSubCategories
-            : Array.from(
-                new Set(items
-                  .map(item => item.category?.sub)
-                  .filter(sub => sub && sub.trim() !== '')
-                )
-              ).sort()
-        );
-      }
+      // The API returns all subcategories for the selected main category,
+      // regardless of the active subcategory filter.
+      setSubCategories(
+        availableSubCategories.length > 0
+          ? availableSubCategories
+          : Array.from(
+              new Set(items
+                .filter(item => selectedCategory.includes(item.category?.main))
+                .map(item => item.category?.sub)
+                .filter(sub => sub && sub.trim() !== '')
+              )
+            ).sort()
+      );
       setTotalItems(total);
       setTotalPages(pages);
     } catch (error) {
@@ -402,12 +401,15 @@ function UserCatalogue() {
   };
 
   const getFilteredSubcatagories = () => {
-    const categorySubCategories = jewellery
-      .filter(item => selectedCategory.includes(item.category?.main))
-      .map(item => item.category?.sub)
-      .filter(sub => sub && sub.trim() !== '');
+    if (selectedCategory.length === 0) return [];
+    if (subCategories.length > 0) return subCategories;
 
-    return Array.from(new Set([...subCategories, ...categorySubCategories])).sort();
+    return Array.from(new Set(
+      jewellery
+        .filter(item => selectedCategory.includes(item.category?.main))
+        .map(item => item.category?.sub)
+        .filter(sub => sub && sub.trim() !== '')
+    )).sort();
   };
 
   const clearAllFilters = () => {
@@ -670,10 +672,11 @@ const downloadImage = async () => {
 
 
   const toggleCategory = (cat) => {
-  setSelectedCategory(prev =>
-    prev.length === 1 && prev[0] === cat ? [] : [cat]
-  );
-  setSelectedSubCategory('');
+    setSelectedCategory(prev =>
+      prev.length === 1 && prev[0] === cat ? [] : [cat]
+    );
+    setSelectedSubCategory('');
+    setSubCategories([]);
 };
 
   return (

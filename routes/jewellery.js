@@ -142,7 +142,14 @@ router.post("/", async (req, res) => {
     const validMetal = normalizeEnum(metal, ["gold", "silver", "diamond", "platinum", "rose gold"], "gold");
     const validGender = normalizeEnum(gender, ["Men", "Women", "Unisex"], "Unisex");
 
-    if (!id || !name || !category?.main || !weight || !metal || !carat) {
+    if (
+      !id?.trim() ||
+      !name?.trim() ||
+      !category?.main ||
+      weight === undefined || weight === null || weight === "" ||
+      !metal ||
+      carat === undefined || carat === null || carat === ""
+    ) {
       return res.status(400).json({
         error: "ID, name, category, weight, metal and carat are required",
       });
@@ -319,7 +326,14 @@ router.put("/:id", async (req, res) => {
     const validMetal = normalizeEnum(metal, ["gold", "silver", "diamond", "platinum", "rose gold"], "gold");
     const validGender = normalizeEnum(gender, ["Men", "Women", "Unisex"], "Unisex");
 
-    if (!id || !name || !category?.main || !weight || !metal || !carat) {
+    if (
+      !id?.trim() ||
+      !name?.trim() ||
+      !category?.main ||
+      weight === undefined || weight === null || weight === "" ||
+      !metal ||
+      carat === undefined || carat === null || carat === ""
+    ) {
       return res.status(400).json({
         error: "ID, name, category, weight, metal and carat are required",
       });
@@ -342,11 +356,11 @@ router.put("/:id", async (req, res) => {
       },
       weight: Number(weight),
       gender: validGender,
-      stoneWeight: stoneWeight ? Number(stoneWeight) : null,
+      stoneWeight: stoneWeight === undefined || stoneWeight === null || stoneWeight === "" ? null : Number(stoneWeight),
       type: validType,
       metal: validMetal,
       carat: Number(carat),
-      orderNo: orderNo || null,
+      orderNo: orderNo === undefined || orderNo === null || orderNo === "" ? null : Number(orderNo),
       isOurDesign: isOurDesign !== false,
       images: finalImages,
       image: finalImages[0] || null, // ✅ KEEP MAIN IMAGE IN SYNC

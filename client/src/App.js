@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
 import Login from "./pages/LoginPage";
 import Dashboard from "./pages/Dashboard";
 import JewelleryCatalogue from "./pages/JewelleryCatalogue";
+import BulkEditCatalogue from "./pages/BulkEditCatalogue";
 import UserCatalogue from "./pages/UserCatalogue";   // make sure file exists
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -25,6 +26,14 @@ function App() {
           element={
             <ProtectedRoute>
               <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/catalogue/bulk-edit"
+          element={
+            <ProtectedRoute>
+              <BulkEditCatalogue />
             </ProtectedRoute>
           }
         />

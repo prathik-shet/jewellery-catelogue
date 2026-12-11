@@ -1,8 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
 import * as XLSX from 'xlsx';
+import { useNavigate } from 'react-router-dom';
 
 function JewelleryCatalogue() {
+  const navigate = useNavigate();
   const [jewellery, setJewellery] = useState([]);
   const [sortOrder, setSortOrder] = useState('desc');
   const [sortByDate, setSortByDate] = useState('newest');
@@ -1892,6 +1894,16 @@ const handleDelete = async (id) => {
     <span className="text-sm sm:text-base">Add Item</span>
   </button>
 )}
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => navigate('/catalogue/bulk-edit')}
+                className="px-4 py-1.5 rounded-full border border-violet-600 text-violet-700 text-sm font-semibold hover:bg-violet-50 transition-colors"
+              >
+                Bulk Edit
+              </button>
+            )}
 
             {isAdmin && (
               <label className={`cursor-pointer px-4 py-1.5 rounded-full border text-sm font-semibold transition-colors ${bulkImporting ? 'border-gray-300 text-gray-400' : 'border-sky-600 text-sky-700 hover:bg-sky-50'}`}>
