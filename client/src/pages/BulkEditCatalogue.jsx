@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
@@ -59,15 +59,18 @@ function BulkEditCatalogue() {
   const [previewImage, setPreviewImage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const loadRequestId = useRef(0);
 
   const loadItems = useCallback(async () => {
+    const requestId = ++loadRequestId.current;
     setLoading(true);
     setLoadError('');
     try {
       const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE), sortField: 'id', sortOrder: 'asc' });
       if (search.trim()) params.set('search', search.trim());
       if (activeFilters.category) params.set('catagories', activeFilters.category);
-      if (activeFilters.subCategory) params.set('subCategory', activeFilters.subCategory);
+      if (activeFilters.subCategory === '__none__') params.set('subCategory', '__none__');
+      else if (activeFilters.subCategory) params.set('subCategory', activeFilters.subCategory);
       if (activeFilters.type) params.set('type', activeFilters.type);
       if (activeFilters.metal) params.set('metal', activeFilters.metal);
       if (activeFilters.gender) params.set('gender', activeFilters.gender);
@@ -76,6 +79,7 @@ function BulkEditCatalogue() {
       if (activeFilters.weightMin !== '') params.set('weightMin', activeFilters.weightMin);
       if (activeFilters.weightMax !== '') params.set('weightMax', activeFilters.weightMax);
       const response = await axios.get(`/api/jewellery?${params.toString()}`);
+      if (requestId !== loadRequestId.current) return;
       const data = response.data;
       const fetchedItems = Array.isArray(data) ? data : (data.items || []);
       setItems(fetchedItems);
@@ -95,15 +99,17 @@ function BulkEditCatalogue() {
           return [category, []];
         }
       }));
+      if (requestId !== loadRequestId.current) return;
       setSubCategoriesByMain(Object.fromEntries(subcategoryResults));
       setRowMessages({});
     } catch (error) {
+      if (requestId !== loadRequestId.current) return;
       console.error('Failed to load jewellery for bulk editing:', error);
       setLoadError(error.response?.data?.error || 'Could not load catalogue items. Please try again.');
       setItems([]);
       setDrafts({});
     } finally {
-      setLoading(false);
+      if (requestId === loadRequestId.current) setLoading(false);
     }
   }, [page, search, activeFilters]);
 
@@ -284,6 +290,7 @@ function BulkEditCatalogue() {
             <label className="text-xs font-semibold text-gray-600">Subcategory
               <select value={filterDraft.subCategory} onChange={(event) => updateFilter('subCategory', event.target.value)} disabled={!filterDraft.category} className={`${selectClass} mt-1 disabled:cursor-not-allowed disabled:bg-gray-100`}>
                 <option value="">All subcategories</option>
+                <option value="__none__">No subcategory</option>
                 {availableSubCategories.map((subCategory) => <option key={subCategory} value={subCategory}>{subCategory}</option>)}
               </select>
             </label>

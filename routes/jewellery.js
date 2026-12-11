@@ -433,15 +433,33 @@ router.get("/", async (req, res) => {
     const skip = (pageNum - 1) * pageSizeNum;
 
     const filters = [];
+    const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     if (catagories) {
+      const selectedCategories = catagories
+        .split(",")
+        .map(category => category.trim())
+        .filter(Boolean);
       filters.push({
-        "category.main": { $in: catagories.split(",").map(c => c.trim()) },
+        "category.main": {
+          $in: selectedCategories.map(category => new RegExp(`^${escapeRegex(category)}$`, "i")),
+        },
       });
     }
 
-    if (subCategory)
-      filters.push({ "category.sub": { $regex: subCategory, $options: "i" } });
+    if (subCategory === "__none__") {
+      filters.push({
+        $or: [
+          { "category.sub": "" },
+          { "category.sub": null },
+          { "category.sub": { $exists: false } },
+        ],
+      });
+    } else if (subCategory) {
+      filters.push({
+        "category.sub": { $regex: `^${escapeRegex(subCategory)}$`, $options: "i" },
+      });
+    }
 
     if (type && type !== "All")
       filters.push({ type: { $regex: type, $options: "i" } });

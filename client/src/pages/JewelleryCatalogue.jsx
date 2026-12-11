@@ -2080,10 +2080,6 @@ const handleDelete = async (id) => {
                         </div>
                       )}
                       
-                      {/* Design Ownership Badge */}
-                      <div className="absolute bottom-2 left-2 text-xs font-semibold tracking-wide text-white rounded px-2 py-1" style={{ background: item.isOurDesign === false ? 'rgba(127, 26, 43, 0.85)' : 'rgba(0, 0, 0, 0.6)' }}>
-                        {item.isOurDesign === false ? 'Others' : 'In House'}
-                      </div>
                     </div>
                   )}
                   

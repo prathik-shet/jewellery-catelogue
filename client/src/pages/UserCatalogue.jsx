@@ -1320,18 +1320,6 @@ const downloadImage = async () => {
       />
     </div>
 
-    {/* Design ownership label */}
-    <span
-      className="absolute bottom-2 left-2 text-xs font-semibold tracking-wide text-white rounded"
-      style={{
-        background: item.isOurDesign === false
-          ? "rgba(127, 26, 43, 0.85)"   // maroon for Others
-          : "rgba(0, 0, 0, 0.6)",      // black for In House
-        padding: "4px 8px",
-      }}
-    >
-      {item.isOurDesign === false ? "Others" : "In House"}
-    </span>
   </div>
 )}
 
