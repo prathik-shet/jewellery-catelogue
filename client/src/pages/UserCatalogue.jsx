@@ -184,16 +184,20 @@ function UserCatalogue() {
       }
 
       setJewellery(items);
-      setSubCategories(
-        availableSubCategories.length > 0
-          ? availableSubCategories
-          : Array.from(
-              new Set(items
-                .map(item => item.category?.sub)
-                .filter(sub => sub && sub.trim() !== '')
-              )
-            ).sort()
-      );
+      // Keep the full category option list while a subcategory is active;
+      // the filtered result set may contain only that one subcategory.
+      if (!selectedSubCategory) {
+        setSubCategories(
+          availableSubCategories.length > 0
+            ? availableSubCategories
+            : Array.from(
+                new Set(items
+                  .map(item => item.category?.sub)
+                  .filter(sub => sub && sub.trim() !== '')
+                )
+              ).sort()
+        );
+      }
       setTotalItems(total);
       setTotalPages(pages);
     } catch (error) {
@@ -398,15 +402,12 @@ function UserCatalogue() {
   };
 
   const getFilteredSubcatagories = () => {
-    if (subCategories.length > 0) {
-      return subCategories;
-    }
-
-    return jewellery
+    const categorySubCategories = jewellery
+      .filter(item => selectedCategory.includes(item.category?.main))
       .map(item => item.category?.sub)
-      .filter(sub => sub && sub.trim() !== '')
-      .filter((sub, index, arr) => arr.indexOf(sub) === index)
-      .sort();
+      .filter(sub => sub && sub.trim() !== '');
+
+    return Array.from(new Set([...subCategories, ...categorySubCategories])).sort();
   };
 
   const clearAllFilters = () => {
@@ -906,7 +907,7 @@ const downloadImage = async () => {
       <div className="space-y-4">
 
         {/* SUB CATEGORY */}
-        <div>
+        {selectedCategory.length > 0 && <div>
           <label className="block text-sm font-semibold mb-1 text-gray-700">
             Sub-Category
           </label>
@@ -920,7 +921,7 @@ const downloadImage = async () => {
               <option key={sub}>{sub}</option>
             ))}
           </select>
-        </div>
+        </div>}
 
         {/* OCCASION */}
         <div>

@@ -1287,7 +1287,14 @@ const handleAddItem = async (e) => {
 
 // ================= EDIT ITEM =================
 const handleEdit = (item) => {
-  setNewItem(item);
+  const normalizeSelectValue = (value) => String(value ?? '').trim().toLowerCase();
+  setNewItem({
+    ...item,
+    type: normalizeSelectValue(item.type),
+    metal: normalizeSelectValue(item.metal),
+    carat: item.carat === null || item.carat === undefined ? '' : String(item.carat),
+    gender: item.gender || 'Unisex',
+  });
   setShowForm(true);
   setIsEditing(true);
   setSelectedItem(null);
@@ -1305,7 +1312,7 @@ const handleEdit = (item) => {
   setVideoUrls(Array.isArray(item.videos) ? item.videos : []);
 
   // Handle custom category safely
-  if (!catagories.slice(1).includes(item.category?.main)) {
+  if (item.category?.main && !catagories.includes(item.category.main)) {
     setCustomCategory(item.category?.main || '');
     setNewItem((prev) => ({
       ...prev,
@@ -2695,11 +2702,11 @@ const handleDelete = async (id) => {
               required
             >
               <option value="">✨ Select Type*</option>
-              <option value="Festival">💒 Festival</option>
-              <option value="Lightweight">🪶 Lightweight</option>
-              <option value="Daily Wear">👕 Daily Wear</option>
-              <option value="Fancy">✨ Fancy</option>
-              <option value="Normal">⚪ Normal</option>
+              <option value="festival">💒 Festival</option>
+              <option value="lightweight">🪶 Lightweight</option>
+              <option value="daily wear">👕 Daily Wear</option>
+              <option value="fancy">✨ Fancy</option>
+              <option value="normal">⚪ Normal</option>
             </select>
             <select
               name="metal"
@@ -2709,11 +2716,11 @@ const handleDelete = async (id) => {
               required
             >
               <option value="">🥇 Select Metal*</option>
-              <option value="Gold">🥇 Gold</option>
-              <option value="Silver">🥈 Silver</option>
-              <option value="Diamond">💎 Diamond</option>
-              <option value="Platinum">⚪ Platinum</option>
-              <option value="Rose Gold">🌹 Rose Gold</option>
+              <option value="gold">🥇 Gold</option>
+              <option value="silver">🥈 Silver</option>
+              <option value="diamond">💎 Diamond</option>
+              <option value="platinum">⚪ Platinum</option>
+              <option value="rose gold">🌹 Rose Gold</option>
             </select>
             <select
               name="carat"

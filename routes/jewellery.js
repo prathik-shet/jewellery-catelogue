@@ -490,9 +490,18 @@ if (!isNaN(weightMin) || !isNaN(weightMax)) {
       ? { [sortField]: sortOrder === "asc" ? 1 : -1 }
       : { clickCount: -1 };
 
-    const [items, total] = await Promise.all([
+    const subCategoryFilter = catagories
+      ? {
+          "category.main": {
+            $in: catagories.split(",").map(category => category.trim()),
+          },
+        }
+      : {};
+
+    const [items, total, subCategories] = await Promise.all([
       Jewellery.find(query).sort(sort).skip(skip).limit(pageSizeNum),
       Jewellery.countDocuments(query),
+      Jewellery.distinct("category.sub", subCategoryFilter),
     ]);
 
     res.json({
@@ -500,6 +509,9 @@ if (!isNaN(weightMin) || !isNaN(weightMax)) {
       totalItems: total,
       totalPages: Math.ceil(total / pageSizeNum),
       page: pageNum,
+      subCategories: subCategories
+        .filter(subCategory => typeof subCategory === "string" && subCategory.trim())
+        .sort((a, b) => a.localeCompare(b)),
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
