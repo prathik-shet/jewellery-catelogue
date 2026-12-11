@@ -27,6 +27,8 @@ const toDraft = (item) => ({
   name: item.name ?? '',
   categoryMain: item.category?.main ?? '',
   categorySub: item.category?.sub ?? '',
+  useNewCategorySub: false,
+  newCategorySub: '',
   type: String(item.type ?? 'normal').toLowerCase(),
   metal: String(item.metal ?? 'gold').toLowerCase(),
   carat: String(item.carat ?? ''),
@@ -53,6 +55,8 @@ function BulkEditCatalogue() {
   const [filterDraft, setFilterDraft] = useState(EMPTY_FILTERS);
   const [activeFilters, setActiveFilters] = useState(EMPTY_FILTERS);
   const [availableSubCategories, setAvailableSubCategories] = useState([]);
+  const [subCategoriesByMain, setSubCategoriesByMain] = useState({});
+  const [previewImage, setPreviewImage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
@@ -79,6 +83,19 @@ function BulkEditCatalogue() {
       setTotalItems(Array.isArray(data) ? data.length : (data.totalItems || data.total || 0));
       setTotalPages(Array.isArray(data) ? 1 : Math.max(1, data.totalPages || 1));
       setAvailableSubCategories(activeFilters.category && Array.isArray(data.subCategories) ? data.subCategories : []);
+      const categoriesOnPage = [...new Set(fetchedItems.map((item) => item.category?.main).filter(Boolean))];
+      const subcategoryResults = await Promise.all(categoriesOnPage.map(async (category) => {
+        try {
+          const subcategoryResponse = await axios.get('/api/jewellery', {
+            params: { catagories: category, page: 1, pageSize: 1 },
+          });
+          return [category, subcategoryResponse.data?.subCategories || []];
+        } catch (error) {
+          console.error(`Failed to load subcategories for ${category}:`, error);
+          return [category, []];
+        }
+      }));
+      setSubCategoriesByMain(Object.fromEntries(subcategoryResults));
       setRowMessages({});
     } catch (error) {
       console.error('Failed to load jewellery for bulk editing:', error);
@@ -114,10 +131,27 @@ function BulkEditCatalogue() {
     loadItems();
   }, [loadItems]);
 
+  useEffect(() => {
+    if (!previewImage) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setPreviewImage(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [previewImage]);
+
   const updateDraft = (id, field, value) => {
     setDrafts((previous) => ({
       ...previous,
-      [id]: { ...previous[id], [field]: value },
+      [id]: {
+        ...previous[id],
+        [field]: value,
+        ...(field === 'categoryMain' ? {
+          categorySub: '',
+          useNewCategorySub: false,
+          newCategorySub: '',
+        } : {}),
+      },
     }));
     setRowMessages((previous) => ({ ...previous, [id]: '' }));
   };
@@ -138,7 +172,10 @@ function BulkEditCatalogue() {
       const payload = {
         id: draft.id.trim(),
         name: draft.name.trim(),
-        category: { main: draft.categoryMain.trim(), sub: draft.categorySub.trim() },
+        category: {
+          main: draft.categoryMain.trim(),
+          sub: (draft.useNewCategorySub ? draft.newCategorySub : draft.categorySub).trim(),
+        },
         type: draft.type,
         metal: draft.metal,
         carat: Number(draft.carat),
@@ -300,8 +337,8 @@ function BulkEditCatalogue() {
           <div className="rounded-xl bg-white py-16 text-center text-gray-600 shadow-sm">No jewellery items found.</div>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-amber-200 bg-white shadow-sm">
-            <table className="w-full min-w-[2400px] border-collapse text-left">
-              <thead className="sticky top-[76px] z-10 bg-[#f9faf7] text-xs uppercase tracking-wide text-gray-600">
+            <table className="w-full min-w-[2100px] border-collapse text-left">
+              <thead className="bg-[#f9faf7] text-xs uppercase tracking-wide text-gray-600">
                 <tr>
                   <th className="border-b border-gray-200 p-3">Photo</th>
                   <th className="border-b border-gray-200 p-3">ID</th>
@@ -317,11 +354,9 @@ function BulkEditCatalogue() {
                   <th className="border-b border-gray-200 p-3">Design</th>
                   <th className="border-b border-gray-200 p-3">Order no.</th>
                   <th className="border-b border-gray-200 p-3">Views</th>
-                  <th className="border-b border-gray-200 p-3">Added</th>
-                  <th className="border-b border-gray-200 p-3">Updated</th>
                   <th className="border-b border-gray-200 p-3">Image URLs (one per line)</th>
                   <th className="border-b border-gray-200 p-3">Video URLs (one per line)</th>
-                  <th className="sticky right-0 border-b border-gray-200 bg-[#f9faf7] p-3">Save</th>
+                  <th className="border-b border-gray-200 bg-[#f9faf7] p-3">Save</th>
                 </tr>
               </thead>
               <tbody>
@@ -333,12 +368,34 @@ function BulkEditCatalogue() {
                   return (
                     <tr key={item._id} className="align-top odd:bg-white even:bg-amber-50/30">
                       <td className="border-b border-gray-100 p-3">
-                        <img src={firstImage} alt={item.name} className="h-20 w-20 rounded-lg bg-gray-100 object-contain" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = '/no-image.png'; }} />
+                        <button type="button" onClick={() => setPreviewImage(firstImage)} className="block rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" aria-label={`Preview ${item.name}`}>
+                          <img src={firstImage} alt={item.name} className="h-20 w-20 cursor-zoom-in rounded-lg bg-gray-100 object-contain" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = '/no-image.png'; }} />
+                        </button>
                       </td>
                       <td className="border-b border-gray-100 p-3"><input aria-label={`ID for ${item.name}`} value={draft.id} onChange={(event) => updateDraft(item._id, 'id', event.target.value)} className={inputClass} /></td>
                       <td className="border-b border-gray-100 p-3"><input aria-label={`Name for ${item.name}`} value={draft.name} onChange={(event) => updateDraft(item._id, 'name', event.target.value)} className={`${inputClass} min-w-44`} /></td>
                       <td className="border-b border-gray-100 p-3"><input aria-label={`Category for ${item.name}`} value={draft.categoryMain} onChange={(event) => updateDraft(item._id, 'categoryMain', event.target.value)} className={inputClass} /></td>
-                      <td className="border-b border-gray-100 p-3"><input aria-label={`Subcategory for ${item.name}`} value={draft.categorySub} onChange={(event) => updateDraft(item._id, 'categorySub', event.target.value)} className={inputClass} /></td>
+                      <td className="border-b border-gray-100 p-3">
+                        {draft.useNewCategorySub ? (
+                          <div className="min-w-40 space-y-2">
+                            <input aria-label={`New subcategory for ${item.name}`} value={draft.newCategorySub} onChange={(event) => updateDraft(item._id, 'newCategorySub', event.target.value)} placeholder="New subcategory" className={inputClass} />
+                            <button type="button" onClick={() => setDrafts((previous) => ({ ...previous, [item._id]: { ...previous[item._id], useNewCategorySub: false, newCategorySub: '' } }))} className="text-xs font-semibold text-amber-700 hover:text-amber-900">Choose existing instead</button>
+                          </div>
+                        ) : (
+                          <select aria-label={`Subcategory for ${item.name}`} value={draft.categorySub} onChange={(event) => {
+                            if (event.target.value === '__new__') {
+                              setDrafts((previous) => ({ ...previous, [item._id]: { ...previous[item._id], useNewCategorySub: true, newCategorySub: '' } }));
+                            } else {
+                              updateDraft(item._id, 'categorySub', event.target.value);
+                            }
+                          }} className={selectClass}>
+                            <option value="">No subcategory</option>
+                            {(subCategoriesByMain[draft.categoryMain] || []).map((subCategory) => <option key={subCategory} value={subCategory}>{subCategory}</option>)}
+                            {draft.categorySub && !(subCategoriesByMain[draft.categoryMain] || []).includes(draft.categorySub) && <option value={draft.categorySub}>{draft.categorySub}</option>}
+                            <option value="__new__">＋ New subcategory…</option>
+                          </select>
+                        )}
+                      </td>
                       <td className="border-b border-gray-100 p-3"><select aria-label={`Type for ${item.name}`} value={draft.type} onChange={(event) => updateDraft(item._id, 'type', event.target.value)} className={selectClass}>{TYPE_OPTIONS.map((value) => <option key={value} value={value}>{value}</option>)}</select></td>
                       <td className="border-b border-gray-100 p-3"><select aria-label={`Metal for ${item.name}`} value={draft.metal} onChange={(event) => updateDraft(item._id, 'metal', event.target.value)} className={selectClass}>{METAL_OPTIONS.map((value) => <option key={value} value={value}>{value}</option>)}</select></td>
                       <td className="border-b border-gray-100 p-3"><select aria-label={`Carat for ${item.name}`} value={draft.carat} onChange={(event) => updateDraft(item._id, 'carat', event.target.value)} className={selectClass}><option value="">Select</option><option value="22">22K</option><option value="18">18K</option></select></td>
@@ -348,11 +405,9 @@ function BulkEditCatalogue() {
                       <td className="border-b border-gray-100 p-3"><label className="flex min-w-28 items-center gap-2 pt-2 text-sm"><input type="checkbox" checked={draft.isOurDesign} onChange={(event) => updateDraft(item._id, 'isOurDesign', event.target.checked)} className="h-4 w-4 accent-amber-600" />In House</label></td>
                       <td className="border-b border-gray-100 p-3"><input aria-label={`Order number for ${item.name}`} type="number" value={draft.orderNo} onChange={(event) => updateDraft(item._id, 'orderNo', event.target.value)} className={`${inputClass} w-28 min-w-24`} /></td>
                       <td className="border-b border-gray-100 p-3"><span className="inline-block min-w-16 rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-600">{item.clickCount || 0}</span></td>
-                      <td className="border-b border-gray-100 p-3"><span className="inline-block min-w-28 rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-600">{item.createdAt ? new Date(item.createdAt).toLocaleDateString() : '—'}</span></td>
-                      <td className="border-b border-gray-100 p-3"><span className="inline-block min-w-28 rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-600">{item.updatedAt ? new Date(item.updatedAt).toLocaleDateString() : '—'}</span></td>
                       <td className="border-b border-gray-100 p-3"><textarea aria-label={`Image URLs for ${item.name}`} rows={3} value={draft.images} onChange={(event) => updateDraft(item._id, 'images', event.target.value)} className={`${inputClass} min-w-56 resize-y`} /></td>
                       <td className="border-b border-gray-100 p-3"><textarea aria-label={`Video URLs for ${item.name}`} rows={3} value={draft.videos} onChange={(event) => updateDraft(item._id, 'videos', event.target.value)} className={`${inputClass} min-w-56 resize-y`} /></td>
-                      <td className="sticky right-0 border-b border-gray-100 bg-inherit p-3">
+                      <td className="border-b border-gray-100 p-3">
                         <div className="flex min-w-28 flex-col gap-2">
                           <button type="button" onClick={() => saveItem(item)} disabled={saving} className="rounded-lg bg-[#7f1a2b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#a52438] disabled:cursor-wait disabled:opacity-60">{saving ? 'Saving…' : 'Save row'}</button>
                           {message && <span role="status" className={`max-w-40 text-xs ${message === 'Saved' ? 'text-green-700' : 'text-red-700'}`}>{message}</span>}
@@ -373,6 +428,24 @@ function BulkEditCatalogue() {
           <button type="button" onClick={loadItems} disabled={loading} className="rounded-lg border border-amber-500 bg-white px-4 py-2 text-sm font-semibold text-amber-700 disabled:opacity-50">Refresh</button>
         </div>
       </section>
+
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Jewellery image preview"
+          onClick={() => setPreviewImage(null)}
+        >
+          <button type="button" onClick={() => setPreviewImage(null)} className="absolute right-4 top-4 rounded-full bg-white/15 px-4 py-2 text-xl font-bold text-white hover:bg-white/25" aria-label="Close image preview">✕</button>
+          <img
+            src={previewImage}
+            alt="Jewellery item preview"
+            className="max-h-[90vh] max-w-[95vw] rounded-lg object-contain shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          />
+        </div>
+      )}
     </main>
   );
 }
